@@ -1,0 +1,22 @@
+## Derleme çıktıları
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+
+## Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+
+## Yerel SQLite veritabanı
+*.db
+*.db-shm
+*.db-wal
+
+## Yüklenen dosyalar ve gizli ayarlar
+wwwroot/uploads/
+appsettings.Development.json
+secrets.json
+.env
