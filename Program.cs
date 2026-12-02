@@ -22,6 +22,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
         o.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 
 builder.Services.ConfigureApplicationCookie(o =>

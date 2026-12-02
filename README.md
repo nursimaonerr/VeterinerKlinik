@@ -1,8 +1,8 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-- **Öğrenci No / Ad Soyad:** (buraya yazılacak)
-- **Ders Grubu:** (buraya yazılacak)
-- **GitHub Bağlantısı:** (buraya yazılacak)
+- **Öğrenci No / Ad Soyad:** b241210052 - Nursima Öner
+- **Ders Grubu:** 1. Grup A
+- **GitHub Bağlantısı:** https://github.com/nursimaonerr/VeterinerKlinik
 
 ## Proje Hakkında
 

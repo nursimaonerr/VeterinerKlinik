@@ -18,7 +18,7 @@ public static class DbSeeder
                 await roleManager.CreateAsync(new IdentityRole(role));
 
         // 2) Admin kullanıcısı (e-posta ve şifre appsettings.json "Seed" bölümünden)
-        var adminEmail = config["Seed:AdminEmail"] ?? "ogrencinumarasi@sakarya.edu.tr";
+        var adminEmail = config["Seed:AdminEmail"] ?? "b241210052@sakarya.edu.tr";
         var adminPassword = config["Seed:AdminPassword"] ?? "sau";
         await EnsureUserAsync(userManager, adminEmail, "Sistem Yöneticisi", adminPassword, Roles.Admin);
 

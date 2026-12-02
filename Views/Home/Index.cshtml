@@ -1,8 +1,64 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model List<VeterinerKlinik.Models.Entities.Clinic>
+@{
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="p-5 mb-4 bg-light rounded-3 text-center">
+    <h1 class="display-6 fw-bold">🐾 Veteriner Kliniği Randevu Sistemi</h1>
+    <p class="lead mb-4">Evcil dostunuz için hizmetleri inceleyin, uygun hekimi seçin ve online randevu alın.</p>
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <a asp-controller="Account" asp-action="Register" class="btn btn-success btn-lg me-2">Üye Ol</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-success btn-lg">Giriş Yap</a>
+    }
 </div>
+
+@foreach (var clinic in Model)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+            <h2 class="h5 mb-0">@clinic.Name</h2>
+        </div>
+        <div class="card-body">
+            <p class="mb-1"><strong>Adres:</strong> @clinic.Address</p>
+            <p class="mb-1"><strong>Telefon:</strong> @clinic.Phone</p>
+            <p><strong>Çalışma Saatleri:</strong> @clinic.OpenTime.ToString("HH:mm") - @clinic.CloseTime.ToString("HH:mm")</p>
+
+            <div class="row">
+                <div class="col-md-7">
+                    <h3 class="h6">Hizmetler</h3>
+                    <table class="table table-sm">
+                        <thead><tr><th>Hizmet</th><th>Süre</th><th>Ücret</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in clinic.Services.OrderBy(s => s.Name))
+                            {
+                                <tr>
+                                    <td>@s.Name</td>
+                                    <td>@s.DurationMinutes dk</td>
+                                    <td>@s.Price.ToString("N2") TL</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="col-md-5">
+                    <h3 class="h6">Hekimlerimiz</h3>
+                    <ul class="list-unstyled">
+                        @foreach (var v in clinic.Veterinarians.OrderBy(v => v.FullName))
+                        {
+                            <li class="mb-2">
+                                <strong>@v.FullName</strong><br />
+                                <small class="text-muted">@v.Specialties</small>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz tanımlı bir klinik bulunmuyor.</div>
+}
