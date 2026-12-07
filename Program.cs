@@ -49,6 +49,12 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Varsayılan kültür Türkçe: ondalık ayırıcı virgül (ör. 500,50)
+app.UseRequestLocalization(new RequestLocalizationOptions()
+    .SetDefaultCulture("tr-TR")
+    .AddSupportedCultures("tr-TR")
+    .AddSupportedUICultures("tr-TR"));
+
 app.UseHttpsRedirection();
 app.UseRouting();
 

@@ -1,0 +1,51 @@
+@model List<VeterinerKlinik.Models.Entities.Clinic>
+@{
+    ViewData["Title"] = "Klinikler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Klinikler</h1>
+    <a asp-action="Create" class="btn btn-success">+ Yeni Klinik</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Klinik</th>
+                <th>Adres</th>
+                <th>Telefon</th>
+                <th>Çalışma Saatleri</th>
+                <th>Hizmet</th>
+                <th>Hekim</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@c.Name</td>
+                    <td>@c.Address</td>
+                    <td>@c.Phone</td>
+                    <td>@c.OpenTime.ToString("HH:mm") - @c.CloseTime.ToString("HH:mm")</td>
+                    <td>@c.Services.Count</td>
+                    <td>@c.Veterinarians.Count</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Klinik silinsin mi? Hizmetleri ve hekimleri de silinir.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz klinik eklenmemiş.</div>
+}

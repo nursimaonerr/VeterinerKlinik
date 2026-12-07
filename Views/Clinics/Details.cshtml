@@ -1,0 +1,45 @@
+@model VeterinerKlinik.Models.Entities.Clinic
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<h1 class="h3 mb-3">@Model.Name</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Adres</dt>
+    <dd class="col-sm-9">@Model.Address</dd>
+    <dt class="col-sm-3">Telefon</dt>
+    <dd class="col-sm-9">@Model.Phone</dd>
+    <dt class="col-sm-3">Çalışma Saatleri</dt>
+    <dd class="col-sm-9">@Model.OpenTime.ToString("HH:mm") - @Model.CloseTime.ToString("HH:mm")</dd>
+</dl>
+
+<div class="row">
+    <div class="col-md-7">
+        <h2 class="h5">Hizmetler</h2>
+        <table class="table table-sm">
+            <thead><tr><th>Hizmet</th><th>Süre</th><th>Ücret</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Services.OrderBy(s => s.Name))
+                {
+                    <tr><td>@s.Name</td><td>@s.DurationMinutes dk</td><td>@s.Price.ToString("N2") TL</td></tr>
+                }
+            </tbody>
+        </table>
+        <a asp-controller="Services" asp-action="Create" asp-route-clinicId="@Model.Id" class="btn btn-sm btn-success">+ Hizmet Ekle</a>
+    </div>
+    <div class="col-md-5">
+        <h2 class="h5">Hekimler</h2>
+        <ul class="list-group">
+            @foreach (var v in Model.Veterinarians.OrderBy(v => v.FullName))
+            {
+                <li class="list-group-item">@v.FullName <small class="text-muted d-block">@v.Specialties</small></li>
+            }
+        </ul>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+</div>

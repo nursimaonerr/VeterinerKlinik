@@ -1,0 +1,52 @@
+@model VeterinerKlinik.Models.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<h1 class="h3 mb-4">Yönetim Paneli</h1>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="display-6">@Model.ClinicCount</div>
+                <div class="text-muted mb-2">Klinik</div>
+                <a asp-controller="Clinics" asp-action="Index" class="btn btn-outline-success btn-sm">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="display-6">@Model.ServiceCount</div>
+                <div class="text-muted mb-2">Hizmet</div>
+                <a asp-controller="Services" asp-action="Index" class="btn btn-outline-success btn-sm">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="display-6">@Model.VeterinarianCount</div>
+                <div class="text-muted mb-2">Veteriner Hekim</div>
+                <span class="text-muted small">Yönetim sayfası Gün 4'te eklenecek</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="display-6">@Model.PetCount</div>
+                <div class="text-muted">Kayıtlı Evcil Hayvan</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="display-6">@Model.PendingAppointmentCount</div>
+                <div class="text-muted">Bekleyen Randevu</div>
+            </div>
+        </div>
+    </div>
+</div>
