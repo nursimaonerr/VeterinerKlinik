@@ -1,0 +1,67 @@
+@model VeterinerKlinik.Models.ViewModels.VeterinarianFormViewModel
+@{
+    var services = (List<VeterinerKlinik.Models.Entities.Service>)ViewBag.Services;
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="mb-3">
+    <label asp-for="ClinicId" class="form-label"></label>
+    <select asp-for="ClinicId" asp-items="(SelectList)ViewBag.Clinics" class="form-select">
+        <option value="">-- Klinik seçiniz --</option>
+    </select>
+    <span asp-validation-for="ClinicId" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="FullName" class="form-label"></label>
+    <input asp-for="FullName" class="form-control" placeholder="Dr. Ad Soyad" />
+    <span asp-validation-for="FullName" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Specialties" class="form-label"></label>
+    <input asp-for="Specialties" class="form-control" placeholder="Küçük hayvan, Cerrahi" />
+    <div class="form-text">Birden fazla alanı virgülle ayırınız.</div>
+    <span asp-validation-for="Specialties" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Verdiği Hizmetler</label>
+    <div class="border rounded p-2">
+        @* Tüm hizmetler basılır; JavaScript yalnızca seçili kliniğe ait olanları gösterir *@
+        @foreach (var s in services)
+        {
+            <div class="form-check service-item" data-clinic="@s.ClinicId">
+                <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@s.Id" id="svc-@s.Id"
+                       checked="@Model.SelectedServiceIds.Contains(s.Id)" />
+                <label class="form-check-label" for="svc-@s.Id">@s.Name <small class="text-muted">(@s.DurationMinutes dk)</small></label>
+            </div>
+        }
+        <div id="noServices" class="text-muted small">Önce hizmetleri olan bir klinik seçiniz.</div>
+    </div>
+    <span asp-validation-for="SelectedServiceIds" class="text-danger"></span>
+</div>
+
+@if (Model.IsNew)
+{
+    <fieldset class="border rounded p-3 mb-3">
+        <legend class="float-none w-auto px-2 fs-6">Giriş Hesabı</legend>
+        <p class="small text-muted">Hekim bu bilgilerle sisteme "Veteriner" rolüyle giriş yapar.</p>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="mb-0">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+    </fieldset>
+}
+else
+{
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" readonly />
+        <div class="form-text">Giriş e-postası buradan değiştirilemez.</div>
+    </div>
+}

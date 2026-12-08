@@ -1,0 +1,61 @@
+@model VeterinerKlinik.Models.Entities.Veterinarian
+@{
+    ViewData["Title"] = Model.FullName;
+    var slots = Model.Availabilities
+        .OrderBy(a => TurkishDays.Order(a.DayOfWeek))
+        .ThenBy(a => a.StartTime)
+        .ToList();
+}
+
+<h1 class="h3 mb-3">@Model.FullName</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Klinik</dt>
+    <dd class="col-sm-9">
+        <a asp-controller="Clinics" asp-action="Details" asp-route-id="@Model.ClinicId">@Model.Clinic?.Name</a>
+    </dd>
+    <dt class="col-sm-3">Uzmanlık Alanları</dt>
+    <dd class="col-sm-9">@(Model.Specialties ?? "-")</dd>
+    <dt class="col-sm-3">Giriş E-postası</dt>
+    <dd class="col-sm-9">@(Model.User?.Email ?? "-")</dd>
+</dl>
+
+<div class="row">
+    <div class="col-md-6">
+        <h2 class="h5">Verdiği Hizmetler</h2>
+        <table class="table table-sm">
+            <thead><tr><th>Hizmet</th><th>Süre</th><th>Ücret</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.VeterinarianServices.Select(vs => vs.Service!).OrderBy(s => s.Name))
+                {
+                    <tr><td>@s.Name</td><td>@s.DurationMinutes dk</td><td>@s.Price.ToString("N2") TL</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-md-6">
+        <h2 class="h5">Haftalık Çalışma Saatleri</h2>
+        @if (slots.Any())
+        {
+            <table class="table table-sm">
+                <thead><tr><th>Gün</th><th>Saat</th></tr></thead>
+                <tbody>
+                    @foreach (var a in slots)
+                    {
+                        <tr><td>@TurkishDays.Name(a.DayOfWeek)</td><td>@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="alert alert-warning py-2">Çalışma saati belirlenmemiş; bu hekime randevu alınamaz.</div>
+        }
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+    <a asp-action="Schedule" asp-route-id="@Model.Id" class="btn btn-outline-success">Çalışma Saatleri</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+</div>

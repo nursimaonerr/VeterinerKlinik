@@ -1,0 +1,77 @@
+@model List<VeterinerKlinik.Models.Entities.Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+    int? selected = ViewBag.SelectedClinicId as int?;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Veteriner Hekimler</h1>
+    <a asp-action="Create" asp-route-clinicId="@selected" class="btn btn-success">+ Yeni Hekim</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <select name="clinicId" asp-items="(SelectList)ViewBag.Clinics" class="form-select" onchange="this.form.submit()">
+            <option value="">Tüm klinikler</option>
+        </select>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Hekim</th>
+                <th>Klinik</th>
+                <th>Hizmetler</th>
+                <th>Çalışma Günleri</th>
+                <th>Giriş E-postası</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var v in Model)
+            {
+                var days = v.Availabilities.Select(a => a.DayOfWeek).Distinct().OrderBy(TurkishDays.Order);
+                <tr>
+                    <td>
+                        <span class="fw-semibold">@v.FullName</span>
+                        <small class="text-muted d-block">@v.Specialties</small>
+                    </td>
+                    <td>@v.Clinic?.Name</td>
+                    <td>
+                        @foreach (var vs in v.VeterinarianServices.OrderBy(x => x.Service!.Name))
+                        {
+                            <span class="badge bg-success-subtle text-success-emphasis">@vs.Service!.Name</span>
+                        }
+                    </td>
+                    <td>
+                        @if (days.Any())
+                        {
+                            @(string.Join(", ", days.Select(TurkishDays.Short)))
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Belirlenmedi</span>
+                        }
+                    </td>
+                    <td>@(v.User?.Email ?? "-")</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        <a asp-action="Schedule" asp-route-id="@v.Id" class="btn btn-sm btn-outline-success">Saatler</a>
+                        <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Hekim ve giriş hesabı silinsin mi?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Gösterilecek hekim bulunamadı.</div>
+}

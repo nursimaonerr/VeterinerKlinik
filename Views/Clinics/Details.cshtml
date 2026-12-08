@@ -33,9 +33,13 @@
         <ul class="list-group">
             @foreach (var v in Model.Veterinarians.OrderBy(v => v.FullName))
             {
-                <li class="list-group-item">@v.FullName <small class="text-muted d-block">@v.Specialties</small></li>
+                <li class="list-group-item">
+                    <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@v.Id">@v.FullName</a>
+                    <small class="text-muted d-block">@v.Specialties</small>
+                </li>
             }
         </ul>
+        <a asp-controller="Veterinarians" asp-action="Create" asp-route-clinicId="@Model.Id" class="btn btn-sm btn-success mt-2">+ Hekim Ekle</a>
     </div>
 </div>
 
