@@ -29,3 +29,26 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Evcil hayvan fotoğrafları: farklı oranlardaki resimler kırpılarak aynı boyutta gösterilir */
+.pet-thumb, .pet-thumb-lg {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.pet-thumb { width: 44px; height: 44px; }
+.pet-thumb-lg { width: 72px; height: 72px; }
+
+.pet-card-photo {
+  height: 200px;
+  object-fit: cover;
+}
+
+.pet-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bs-success-bg-subtle);
+  font-size: 1.5rem;
+}
+.pet-card-photo.pet-photo-empty { font-size: 4rem; }

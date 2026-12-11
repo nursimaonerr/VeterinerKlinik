@@ -34,6 +34,7 @@
                                     <li><a class="dropdown-item" asp-controller="Clinics" asp-action="Index">Klinikler</a></li>
                                     <li><a class="dropdown-item" asp-controller="Services" asp-action="Index">Hizmetler</a></li>
                                     <li><a class="dropdown-item" asp-controller="Veterinarians" asp-action="Index">Hekimler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Pets" asp-action="Index">Evcil Hayvanlar</a></li>
                                 </ul>
                             </li>
                         }
@@ -43,7 +44,7 @@
                         }
                         @if (User.IsInRole("Uye"))
                         {
-                            <li class="nav-item"><span class="nav-link disabled">Evcil Hayvanlarım (Gün 5)</span></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Pets" asp-action="Index">Evcil Hayvanlarım</a></li>
                             <li class="nav-item"><span class="nav-link disabled">Randevularım (Gün 6)</span></li>
                         }
                     </ul>

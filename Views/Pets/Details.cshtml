@@ -1,0 +1,124 @@
+@model VeterinerKlinik.Models.ViewModels.PetDetailsViewModel
+@{
+    var pet = Model.Pet;
+    ViewData["Title"] = pet.Name;
+    bool isAdmin = User.IsInRole("Admin");
+    var latestIds = VaccineSchedule.LatestDoses(pet.Vaccinations).Select(v => v.Id).ToHashSet();
+    var vaccinations = pet.Vaccinations.OrderByDescending(v => v.DateGiven).ThenByDescending(v => v.Id).ToList();
+    var bigPhoto = new ViewDataDictionary(ViewData) { ["Css"] = "pet-card-photo card-img-top" };
+}
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <partial name="_PetPhoto" model="pet" view-data="bigPhoto" />
+            <div class="card-body">
+                <h1 class="h4 card-title">@pet.Name</h1>
+                <dl class="row mb-0">
+                    <dt class="col-5">Tür</dt>
+                    <dd class="col-7">@pet.Species</dd>
+                    <dt class="col-5">Irk</dt>
+                    <dd class="col-7">@(pet.Breed ?? "-")</dd>
+                    <dt class="col-5">Doğum Tarihi</dt>
+                    <dd class="col-7">@pet.BirthDate.ToString("dd.MM.yyyy") <small class="text-muted d-block">@PetAge.Describe(pet.BirthDate)</small></dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@pet.WeightKg.ToString("0.##") kg</dd>
+                    @if (isAdmin)
+                    {
+                        <dt class="col-5">Sahibi</dt>
+                        <dd class="col-7">@pet.Owner?.FullName <small class="text-muted d-block">@pet.Owner?.Email</small></dd>
+                    }
+                </dl>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-primary">Düzenle</a>
+                <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
+                      onsubmit="return confirm('@pet.Name ve tüm aşı kayıtları silinsin mi?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                </form>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8" id="asilar">
+        <h2 class="h5">Aşı Karnesi</h2>
+        @if (vaccinations.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead class="table-light">
+                        <tr><th>Aşı</th><th>Yapıldığı Tarih</th><th>Sonraki Doz</th><th>Durum</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in vaccinations)
+                        {
+                            var (css, text) = VaccineSchedule.Badge(VaccineSchedule.StateOf(v, latestIds));
+                            <tr>
+                                <td>@v.VaccineName</td>
+                                <td>@v.DateGiven.ToString("dd.MM.yyyy")</td>
+                                <td>@(v.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                                <td><span class="badge @css">@text</span></td>
+                                <td class="text-end">
+                                    <form asp-action="DeleteVaccination" asp-route-vaccinationId="@v.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu aşı kaydı silinsin mi?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="form-text">
+                "Yaklaşıyor": sonraki doza @VaccineSchedule.DueSoonDays gün veya daha az kaldı.
+                "Yenilendi": aynı aşının daha yeni bir dozu yapılmış.
+            </p>
+        }
+        else
+        {
+            <div class="alert alert-secondary">Henüz aşı kaydı yok.</div>
+        }
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-body">
+                <h3 class="h6">Aşı Ekle</h3>
+                <form asp-action="AddVaccination" asp-route-id="@pet.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="NewVaccination.VaccineName" class="form-label"></label>
+                            <input asp-for="NewVaccination.VaccineName" class="form-control" list="vaccine-names" />
+                            <datalist id="vaccine-names">
+                                <option value="Karma Aşı"></option>
+                                <option value="Kuduz Aşısı"></option>
+                                <option value="Lösemi (FeLV)"></option>
+                                <option value="Bronşin"></option>
+                                <option value="Corona"></option>
+                                <option value="Lyme"></option>
+                                <option value="İç Parazit"></option>
+                                <option value="Dış Parazit"></option>
+                            </datalist>
+                            <span asp-validation-for="NewVaccination.VaccineName" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="NewVaccination.DateGiven" class="form-label"></label>
+                            <input asp-for="NewVaccination.DateGiven" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="NewVaccination.DateGiven" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="NewVaccination.NextDueDate" class="form-label"></label>
+                            <input asp-for="NewVaccination.NextDueDate" class="form-control" />
+                            <span asp-validation-for="NewVaccination.NextDueDate" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

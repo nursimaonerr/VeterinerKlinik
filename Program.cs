@@ -56,6 +56,11 @@ app.UseRequestLocalization(new RequestLocalizationOptions()
     .AddSupportedUICultures("tr-TR"));
 
 app.UseHttpsRedirection();
+
+// MapStaticAssets yalnızca derleme anında var olan dosyaları sunar;
+// çalışırken yüklenen evcil hayvan fotoğrafları (wwwroot/uploads) için gerekli
+app.UseStaticFiles();
+
 app.UseRouting();
 
 app.UseAuthentication();

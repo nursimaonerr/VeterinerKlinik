@@ -1,0 +1,13 @@
+@model VeterinerKlinik.Models.Entities.Pet
+@* Kullanım: <partial name="_PetPhoto" model="pet" view-data='new ViewDataDictionary(ViewData) { ["Css"] = "pet-thumb" }' /> *@
+@{
+    var css = ViewData["Css"] as string ?? "pet-thumb";
+}
+@if (!string.IsNullOrEmpty(Model.PhotoPath))
+{
+    <img src="@Model.PhotoPath" alt="@Model.Name" class="@css" />
+}
+else
+{
+    <div class="@css pet-photo-empty" aria-label="Fotoğraf yok">🐾</div>
+}

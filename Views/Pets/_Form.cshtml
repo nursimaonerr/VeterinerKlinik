@@ -1,0 +1,58 @@
+@model VeterinerKlinik.Models.ViewModels.PetFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Species" class="form-label"></label>
+        <input asp-for="Species" class="form-control" list="species-list" placeholder="Kedi, Köpek..." />
+        <datalist id="species-list">
+            <option value="Kedi"></option>
+            <option value="Köpek"></option>
+            <option value="Kuş"></option>
+            <option value="Tavşan"></option>
+            <option value="Hamster"></option>
+            <option value="Kaplumbağa"></option>
+            <option value="Balık"></option>
+        </datalist>
+        <span asp-validation-for="Species" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Breed" class="form-label"></label>
+    <input asp-for="Breed" class="form-control" />
+    <span asp-validation-for="Breed" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="BirthDate" class="form-label"></label>
+        <input asp-for="BirthDate" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="BirthDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="WeightKg" class="form-label"></label>
+        <input asp-for="WeightKg" class="form-control" inputmode="decimal" placeholder="ör. 4,2" />
+        <span asp-validation-for="WeightKg" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Photo" class="form-label"></label>
+    @if (!string.IsNullOrEmpty(Model.ExistingPhotoPath))
+    {
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <img src="@Model.ExistingPhotoPath" alt="Mevcut fotoğraf" class="pet-thumb-lg" />
+            <div class="form-check">
+                <input asp-for="RemovePhoto" class="form-check-input" />
+                <label asp-for="RemovePhoto" class="form-check-label"></label>
+            </div>
+        </div>
+    }
+    <input asp-for="Photo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    <div class="form-text">JPG, PNG veya WEBP; en fazla 2 MB. @(Model.IsNew ? "İsteğe bağlı." : "Yeni dosya seçerseniz mevcut fotoğrafın yerini alır.")</div>
+    <span asp-validation-for="Photo" class="text-danger"></span>
+</div>

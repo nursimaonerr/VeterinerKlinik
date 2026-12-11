@@ -1,0 +1,96 @@
+@model List<VeterinerKlinik.Models.Entities.Pet>
+@{
+    bool isAdmin = User.IsInRole("Admin");
+    ViewData["Title"] = isAdmin ? "Evcil Hayvanlar" : "Evcil Hayvanlarım";
+    var thumb = new ViewDataDictionary(ViewData) { ["Css"] = "pet-thumb" };
+    var cardPhoto = new ViewDataDictionary(ViewData) { ["Css"] = "pet-card-photo card-img-top" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (!isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-success">+ Yeni Hayvan</a>
+    }
+</div>
+
+@if (isAdmin)
+{
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <input type="search" name="q" value="@ViewBag.Query" class="form-control"
+                   placeholder="Hayvan adı, sahip adı veya e-posta" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-success">Ara</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr><th>Hayvan</th><th>Tür / Irk</th><th>Yaş</th><th>Sahip</th><th>Aşı Durumu</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    var (overdue, soon) = VaccineSchedule.Summary(p.Vaccinations);
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <partial name="_PetPhoto" model="p" view-data="thumb" />
+                                <span class="fw-semibold">@p.Name</span>
+                            </div>
+                        </td>
+                        <td>@p.Species <small class="text-muted d-block">@p.Breed</small></td>
+                        <td>@PetAge.Describe(p.BirthDate)</td>
+                        <td>@p.Owner?.FullName <small class="text-muted d-block">@p.Owner?.Email</small></td>
+                        <td>
+                            @if (overdue > 0) { <span class="badge bg-danger">@overdue gecikmiş</span> }
+                            @if (soon > 0) { <span class="badge bg-warning text-dark">@soon yaklaşan</span> }
+                            @if (overdue == 0 && soon == 0) { <span class="text-muted small">-</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var p in Model)
+        {
+            var (overdue, soon) = VaccineSchedule.Summary(p.Vaccinations);
+            <div class="col-sm-6 col-lg-4">
+                <div class="card shadow-sm h-100">
+                    <partial name="_PetPhoto" model="p" view-data="cardPhoto" />
+                    <div class="card-body">
+                        <h2 class="h5 card-title mb-1">@p.Name</h2>
+                        <p class="text-muted mb-2">
+                            @p.Species@(p.Breed != null ? " · " + p.Breed : "") · @PetAge.Describe(p.BirthDate)
+                            · @p.WeightKg.ToString("0.##") kg
+                        </p>
+                        @if (overdue > 0) { <span class="badge bg-danger">@overdue aşı gecikmiş</span> }
+                        @if (soon > 0) { <span class="badge bg-warning text-dark">@soon aşı yaklaşıyor</span> }
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pt-0">
+                        <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-success">Aşı Karnesi</a>
+                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info mt-3">
+        @(isAdmin ? "Gösterilecek evcil hayvan bulunamadı." : "Henüz evcil hayvan eklemediniz. Randevu alabilmek için önce dostunuzu kaydedin.")
+    </div>
+}
