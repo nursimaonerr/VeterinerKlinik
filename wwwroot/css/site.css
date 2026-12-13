@@ -48,7 +48,49 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--bs-success-bg-subtle);
+  background-color: var(--brand-subtle);
   font-size: 1.5rem;
 }
 .pet-card-photo.pet-photo-empty { font-size: 4rem; }
+
+/* Site teması: Bootstrap'in yeşil "success" renkleri pembeye çevrilir.
+   Rengi değiştirmek için yalnızca aşağıdaki üç değişken yeterlidir.
+   Durum rozetleri (Güncel, Onaylandı vb.) bilerek yeşil bırakıldı; "başarılı" anlamı taşıyorlar. */
+:root {
+  --brand: #d6336c;
+  --brand-dark: #b02a5b;
+  --brand-subtle: #fde8f0;
+}
+
+.navbar.bg-success,
+.card-header.bg-success {
+  background-color: var(--brand) !important;
+}
+
+.btn-success {
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: var(--brand-dark);
+  --bs-btn-hover-border-color: var(--brand-dark);
+  --bs-btn-active-bg: var(--brand-dark);
+  --bs-btn-active-border-color: var(--brand-dark);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+}
+
+.btn-outline-success {
+  --bs-btn-color: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: var(--brand);
+  --bs-btn-hover-border-color: var(--brand);
+  --bs-btn-active-bg: var(--brand-dark);
+  --bs-btn-active-border-color: var(--brand-dark);
+  --bs-btn-disabled-color: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+}
+
+/* Hekim listesindeki hizmet etiketleri (durum göstermez, yalnızca süs) */
+.badge.bg-success-subtle {
+  background-color: var(--brand-subtle) !important;
+  color: var(--brand-dark) !important;
+}
