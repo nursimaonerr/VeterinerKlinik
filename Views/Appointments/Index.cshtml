@@ -1,0 +1,42 @@
+@model List<VeterinerKlinik.Models.Entities.Appointment>
+@{
+    bool isAdmin = User.IsInRole("Admin");
+    ViewData["Title"] = isAdmin ? "Randevular" : "Randevularım";
+
+    // Yaklaşan: saati henüz gelmemiş ve iptal/red edilmemiş olanlar. Geri kalan her şey geçmiştir.
+    var now = DateTime.Now;
+    var upcoming = Model.Where(a => a.StartTime >= now && AppointmentDisplay.IsActive(a.Status))
+                        .OrderBy(a => a.StartTime).ToList();
+    var history = Model.Except(upcoming).OrderByDescending(a => a.StartTime).ToList();
+
+    var cancelOn = new ViewDataDictionary(ViewData) { ["Cancelable"] = !isAdmin };
+    var cancelOff = new ViewDataDictionary(ViewData) { ["Cancelable"] = false };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (!isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-success">+ Randevu Al</a>
+    }
+</div>
+
+<h2 class="h5">Yaklaşan Randevular</h2>
+@if (upcoming.Any())
+{
+    <partial name="_Table" model="upcoming" view-data="cancelOn" />
+}
+else
+{
+    <div class="alert alert-secondary">Yaklaşan randevu yok.</div>
+}
+
+<h2 class="h5 mt-4">Geçmiş ve Sonuçlanmış Randevular</h2>
+@if (history.Any())
+{
+    <partial name="_Table" model="history" view-data="cancelOff" />
+}
+else
+{
+    <div class="alert alert-secondary">Geçmiş randevu yok.</div>
+}

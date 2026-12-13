@@ -79,6 +79,7 @@ else
                         @if (soon > 0) { <span class="badge bg-warning text-dark">@soon aşı yaklaşıyor</span> }
                     </div>
                     <div class="card-footer bg-transparent border-0 pt-0">
+                        <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@p.Id" class="btn btn-sm btn-success">Randevu Al</a>
                         <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-success">Aşı Karnesi</a>
                         <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                     </div>

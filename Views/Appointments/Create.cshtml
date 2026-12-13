@@ -1,0 +1,107 @@
+@model VeterinerKlinik.Models.ViewModels.BookingViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var q = Model.Query;
+}
+
+<h1 class="h3 mb-3">Randevu Al</h1>
+
+@* Seçim formu GET ile çalışır: her seçimde sayfa yenilenir ve bir sonraki adım açılır *@
+<form method="get" asp-action="Create" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">1. Evcil Hayvan</label>
+                <select name="PetId" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Seçiniz --</option>
+                    @foreach (var p in Model.Pets)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == q.PetId)">@p.Name (@p.Species)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">2. Klinik</label>
+                <select name="ClinicId" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Seçiniz --</option>
+                    @foreach (var c in Model.Clinics)
+                    {
+                        <option value="@c.Id" selected="@(c.Id == q.ClinicId)">@c.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">3. Hizmet</label>
+                <select name="ServiceId" class="form-select" onchange="this.form.submit()" disabled="@(q.ClinicId == null)">
+                    <option value="">-- Seçiniz --</option>
+                    @foreach (var s in Model.Services)
+                    {
+                        <option value="@s.Id" selected="@(s.Id == q.ServiceId)">@s.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">4. Veteriner Hekim</label>
+                <select name="VeterinarianId" class="form-select" onchange="this.form.submit()" disabled="@(Model.SelectedService == null)">
+                    <option value="">-- Seçiniz --</option>
+                    @foreach (var v in Model.Veterinarians)
+                    {
+                        <option value="@v.Id" selected="@(v.Id == q.VeterinarianId)">@v.FullName@(v.Specialties != null ? " - " + v.Specialties : "")</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">5. Tarih</label>
+                <input type="date" name="Date" class="form-control" onchange="this.form.submit()"
+                       value="@q.Date?.ToString("yyyy-MM-dd")"
+                       min="@Model.MinDate.ToString("yyyy-MM-dd")" max="@Model.MaxDate.ToString("yyyy-MM-dd")"
+                       disabled="@(q.VeterinarianId == null)" />
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.SelectedService is { } svc)
+{
+    <div class="alert alert-light border">
+        <strong>@svc.Name</strong> · @svc.DurationMinutes dk · @svc.Price.ToString("N2") TL
+        @if (!string.IsNullOrEmpty(svc.Description)) { <span class="text-muted"> · @svc.Description</span> }
+    </div>
+
+    @if (!Model.Veterinarians.Any())
+    {
+        <div class="alert alert-warning">Bu hizmeti veren ve çalışma saati tanımlı bir hekim bulunmuyor.</div>
+    }
+}
+
+@if (Model.Message != null)
+{
+    <div class="alert alert-info">@Model.Message</div>
+}
+
+@if (Model.Slots.Any())
+{
+    <h2 class="h5">Uygun Saatler · @q.Date!.Value.ToString("dd.MM.yyyy dddd")</h2>
+    <p class="text-muted">Bir saate tıklayınca randevu talebiniz oluşturulur; hekim onayladığında kesinleşir.</p>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var slot in Model.Slots)
+        {
+            <form asp-action="Create" method="post" class="d-inline"
+                  onsubmit="return confirm('@slot.ToString("dd.MM.yyyy HH:mm") için randevu talebi oluşturulsun mu?');">
+                <input type="hidden" name="PetId" value="@q.PetId" />
+                <input type="hidden" name="ServiceId" value="@q.ServiceId" />
+                <input type="hidden" name="VeterinarianId" value="@q.VeterinarianId" />
+                <input type="hidden" name="Start" value="@slot.ToString("yyyy-MM-ddTHH:mm")" />
+                <button type="submit" class="btn btn-outline-success">@slot.ToString("HH:mm")</button>
+            </form>
+        }
+    </div>
+}
+
+<div class="mt-4">
+    <a asp-action="Index" class="btn btn-outline-secondary">Randevularım</a>
+</div>

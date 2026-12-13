@@ -1,0 +1,53 @@
+@model List<VeterinerKlinik.Models.Entities.Appointment>
+@{
+    bool isAdmin = User.IsInRole("Admin");
+    bool cancelable = ViewData["Cancelable"] as bool? ?? false;
+}
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Tarih / Saat</th>
+                <th>Hayvan</th>
+                <th>Hizmet</th>
+                <th>Hekim</th>
+                <th>Ücret</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model)
+            {
+                var (css, text) = AppointmentDisplay.Badge(a.Status);
+                <tr>
+                    <td class="text-nowrap">
+                        @a.StartTime.ToString("dd.MM.yyyy")
+                        <small class="text-muted d-block">@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</small>
+                    </td>
+                    <td>
+                        @a.Pet?.Name
+                        @if (isAdmin) { <small class="text-muted d-block">@a.Pet?.Owner?.FullName</small> }
+                    </td>
+                    <td>@a.Service?.Name</td>
+                    <td>@a.Veterinarian?.FullName <small class="text-muted d-block">@a.Veterinarian?.Clinic?.Name</small></td>
+                    <td class="text-nowrap">@a.Price.ToString("N2") TL</td>
+                    <td>
+                        <span class="badge @css">@text</span>
+                        @if (!string.IsNullOrEmpty(a.StatusReason)) { <small class="text-muted d-block">@a.StatusReason</small> }
+                    </td>
+                    <td class="text-end">
+                        @if (cancelable && AppointmentDisplay.IsActive(a.Status) && a.StartTime > DateTime.Now)
+                        {
+                            <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Randevu iptal edilsin mi?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

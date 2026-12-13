@@ -31,6 +31,10 @@
                 </dl>
             </div>
             <div class="card-footer bg-transparent">
+                @if (!isAdmin)
+                {
+                    <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-sm btn-success">Randevu Al</a>
+                }
                 <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-primary">Düzenle</a>
                 <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
                       onsubmit="return confirm('@pet.Name ve tüm aşı kayıtları silinsin mi?');">

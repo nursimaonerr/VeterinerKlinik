@@ -46,7 +46,8 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 <div class="display-6">@Model.PendingAppointmentCount</div>
-                <div class="text-muted">Bekleyen Randevu</div>
+                <div class="text-muted mb-2">Bekleyen Randevu</div>
+                <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-success btn-sm">Görüntüle</a>
             </div>
         </div>
     </div>
