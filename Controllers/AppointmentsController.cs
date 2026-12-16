@@ -202,7 +202,8 @@ public class AppointmentsController : Controller
     // --- Yardımcı metot ---
 
     // Dolu saatler = hekimin o günkü canlı randevuları + hayvanın o günkü canlı randevuları
-    // (aynı hayvan aynı anda iki hekimde olamaz). İptal/red edilenler saati serbest bırakır.
+    // (aynı hayvan aynı anda iki hekimde olamaz). Yalnızca iptal/red edilenler saati serbest bırakır;
+    // saatinden önce "Tamamlandı" yapılan bir randevu da o saati dolu tutmaya devam eder.
     private async Task<List<DateTime>> GetFreeSlotsAsync(Veterinarian vet, Service service, int petId, DateTime date)
     {
         var dayStart = date.Date;
@@ -210,7 +211,7 @@ public class AppointmentsController : Controller
 
         var busy = await _db.Appointments.AsNoTracking()
             .Where(a => (a.VeterinarianId == vet.Id || a.PetId == petId)
-                        && (a.Status == AppointmentStatus.Bekliyor || a.Status == AppointmentStatus.Onaylandi)
+                        && a.Status != AppointmentStatus.Iptal && a.Status != AppointmentStatus.Reddedildi
                         && a.StartTime < dayEnd && a.EndTime > dayStart)
             .Select(a => new { a.StartTime, a.EndTime })
             .ToListAsync();

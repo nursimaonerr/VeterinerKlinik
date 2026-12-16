@@ -36,6 +36,7 @@
                     <td>
                         <span class="badge @css">@text</span>
                         @if (!string.IsNullOrEmpty(a.StatusReason)) { <small class="text-muted d-block">@a.StatusReason</small> }
+                        @if (!string.IsNullOrEmpty(a.ExaminationNote)) { <small class="d-block">Muayene notu: @a.ExaminationNote</small> }
                     </td>
                     <td class="text-end">
                         @if (cancelable && AppointmentDisplay.IsActive(a.Status) && a.StartTime > DateTime.Now)

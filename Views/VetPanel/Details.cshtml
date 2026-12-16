@@ -1,0 +1,122 @@
+@using VeterinerKlinik.Controllers
+@using VeterinerKlinik.Models.Entities
+@model VeterinerKlinik.Models.ViewModels.VetExamViewModel
+@{
+    var a = Model.Appointment;
+    var pet = a.Pet!;
+    ViewData["Title"] = "Muayene - " + pet.Name;
+    var (css, text) = AppointmentDisplay.Badge(a.Status);
+    bool canExamine = VetPanelController.CanExamine(a);
+    var latestIds = VaccineSchedule.LatestDoses(pet.Vaccinations).Select(v => v.Id).ToHashSet();
+    var vaccinations = pet.Vaccinations.OrderByDescending(v => v.DateGiven).ThenByDescending(v => v.Id).ToList();
+}
+
+<h1 class="h3 mb-1">@pet.Name <span class="badge @css fs-6">@text</span></h1>
+<p class="text-muted">@a.StartTime.ToString("dd.MM.yyyy HH:mm") - @a.EndTime.ToString("HH:mm") · @a.Service?.Name</p>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">Hasta Bilgileri</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5">Tür</dt>
+                    <dd class="col-7">@pet.Species</dd>
+                    <dt class="col-5">Irk</dt>
+                    <dd class="col-7">@(pet.Breed ?? "-")</dd>
+                    <dt class="col-5">Yaş</dt>
+                    <dd class="col-7">@PetAge.Describe(pet.BirthDate)</dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@pet.WeightKg.ToString("0.##") kg</dd>
+                    <dt class="col-5">Sahibi</dt>
+                    <dd class="col-7">@pet.Owner?.FullName <small class="text-muted d-block">@pet.Owner?.PhoneNumber</small></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <h2 class="h5">Muayene Notu</h2>
+        @if (canExamine)
+        {
+            <form asp-action="Complete" asp-route-id="@a.Id" method="post" class="mb-4">
+                <textarea name="note" class="form-control mb-2" rows="4" maxlength="1000" required
+                          placeholder="Şikayet, bulgular, teşhis, tedavi...">@a.ExaminationNote</textarea>
+                <button type="submit" class="btn btn-success">
+                    @(a.Status == AppointmentStatus.Tamamlandi ? "Notu Güncelle" : "Muayeneyi Tamamla")
+                </button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-secondary">Muayene notu, onaylanmış randevunun günü geldiğinde yazılabilir.</div>
+        }
+
+        <h2 class="h5">Önceki Muayeneler</h2>
+        @if (Model.PastExams.Any())
+        {
+            <ul class="list-group mb-4">
+                @foreach (var p in Model.PastExams)
+                {
+                    <li class="list-group-item">
+                        <div class="fw-semibold">@p.StartTime.ToString("dd.MM.yyyy") · @p.Service?.Name</div>
+                        <small class="text-muted d-block">@p.Veterinarian?.FullName</small>
+                        <div style="white-space: pre-line">@p.ExaminationNote</div>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <div class="alert alert-secondary">Önceki muayene kaydı yok.</div>
+        }
+
+        <h2 class="h5">Aşı Karnesi</h2>
+        @if (vaccinations.Any())
+        {
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                    <tr><th>Aşı</th><th>Yapıldığı Tarih</th><th>Sonraki Doz</th><th>Durum</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in vaccinations)
+                    {
+                        var (vCss, vText) = VaccineSchedule.Badge(VaccineSchedule.StateOf(v, latestIds));
+                        <tr>
+                            <td>@v.VaccineName</td>
+                            <td>@v.DateGiven.ToString("dd.MM.yyyy")</td>
+                            <td>@(v.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td><span class="badge @vCss">@vText</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="alert alert-secondary">Henüz aşı kaydı yok.</div>
+        }
+
+        @if (canExamine)
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-body">
+                    <h3 class="h6">Aşı Ekle</h3>
+                    <form asp-action="AddVaccination" asp-route-id="@a.Id" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <partial name="_VaccinationFields" for="NewVaccination" />
+                        <button type="submit" class="btn btn-success">Ekle</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Index" class="btn btn-outline-secondary">Panele Dön</a>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

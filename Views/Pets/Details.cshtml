@@ -46,6 +46,21 @@
     </div>
 
     <div class="col-md-8" id="asilar">
+        @if (pet.Appointments.Any())
+        {
+            <h2 class="h5">Muayene Geçmişi</h2>
+            <ul class="list-group mb-4">
+                @foreach (var a in pet.Appointments.OrderByDescending(a => a.StartTime))
+                {
+                    <li class="list-group-item">
+                        <div class="fw-semibold">@a.StartTime.ToString("dd.MM.yyyy") · @a.Service?.Name</div>
+                        <small class="text-muted d-block">@a.Veterinarian?.FullName</small>
+                        <div style="white-space: pre-line">@a.ExaminationNote</div>
+                    </li>
+                }
+            </ul>
+        }
+
         <h2 class="h5">Aşı Karnesi</h2>
         @if (vaccinations.Any())
         {
@@ -89,33 +104,7 @@
                 <h3 class="h6">Aşı Ekle</h3>
                 <form asp-action="AddVaccination" asp-route-id="@pet.Id" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label asp-for="NewVaccination.VaccineName" class="form-label"></label>
-                            <input asp-for="NewVaccination.VaccineName" class="form-control" list="vaccine-names" />
-                            <datalist id="vaccine-names">
-                                <option value="Karma Aşı"></option>
-                                <option value="Kuduz Aşısı"></option>
-                                <option value="Lösemi (FeLV)"></option>
-                                <option value="Bronşin"></option>
-                                <option value="Corona"></option>
-                                <option value="Lyme"></option>
-                                <option value="İç Parazit"></option>
-                                <option value="Dış Parazit"></option>
-                            </datalist>
-                            <span asp-validation-for="NewVaccination.VaccineName" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label asp-for="NewVaccination.DateGiven" class="form-label"></label>
-                            <input asp-for="NewVaccination.DateGiven" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                            <span asp-validation-for="NewVaccination.DateGiven" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label asp-for="NewVaccination.NextDueDate" class="form-label"></label>
-                            <input asp-for="NewVaccination.NextDueDate" class="form-control" />
-                            <span asp-validation-for="NewVaccination.NextDueDate" class="text-danger"></span>
-                        </div>
-                    </div>
+                    <partial name="_VaccinationFields" for="NewVaccination" />
                     <button type="submit" class="btn btn-success">Ekle</button>
                 </form>
             </div>

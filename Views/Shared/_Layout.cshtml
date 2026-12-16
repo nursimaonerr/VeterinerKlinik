@@ -41,7 +41,7 @@
                         }
                         @if (User.IsInRole("Veteriner"))
                         {
-                            <li class="nav-item"><span class="nav-link disabled">Veteriner Paneli (Gün 7)</span></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="VetPanel" asp-action="Index">Veteriner Paneli</a></li>
                         }
                         @if (User.IsInRole("Uye"))
                         {

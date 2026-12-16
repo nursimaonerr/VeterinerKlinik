@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Helpers;
 using VeterinerKlinik.Models.Entities;
 using VeterinerKlinik.Models.ViewModels;
 
@@ -170,13 +171,7 @@ public class PetsController : Controller
         var pet = await LoadPetWithVaccinationsAsync(id);
         if (pet == null) return NotFound();
 
-        if (input.DateGiven.Date > DateTime.Today)
-            ModelState.AddModelError("NewVaccination.DateGiven", "Yapıldığı tarih ileri bir tarih olamaz.");
-        else if (input.DateGiven.Date < pet.BirthDate.Date)
-            ModelState.AddModelError("NewVaccination.DateGiven", "Aşı tarihi hayvanın doğum tarihinden önce olamaz.");
-        if (input.NextDueDate is { } next && next.Date <= input.DateGiven.Date)
-            ModelState.AddModelError("NewVaccination.NextDueDate", "Sonraki doz tarihi, yapıldığı tarihten sonra olmalıdır.");
-
+        VaccinationRules.Validate(ModelState, input, pet);
         if (!ModelState.IsValid)
             return View(nameof(Details), new PetDetailsViewModel { Pet = pet, NewVaccination = input });
 
@@ -215,7 +210,13 @@ public class PetsController : Controller
         VisiblePets()
             .Include(p => p.Owner)
             .Include(p => p.Vaccinations)
+            // Muayene geçmişi: yalnızca tamamlanmış randevular
+            .Include(p => p.Appointments.Where(a => a.Status == AppointmentStatus.Tamamlandi))
+                .ThenInclude(a => a.Service)
+            .Include(p => p.Appointments.Where(a => a.Status == AppointmentStatus.Tamamlandi))
+                .ThenInclude(a => a.Veterinarian)
             .AsNoTracking()
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id);
 
     private static void ApplyForm(PetFormViewModel model, Pet pet)

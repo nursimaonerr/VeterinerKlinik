@@ -1,0 +1,29 @@
+@model VeterinerKlinik.Models.ViewModels.VaccinationInput
+@* Aşı ekleme alanları: hayvan detayında ve veteriner muayene sayfasında ortak kullanılır *@
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="VaccineName" class="form-label"></label>
+        <input asp-for="VaccineName" class="form-control" list="vaccine-names" />
+        <datalist id="vaccine-names">
+            <option value="Karma Aşı"></option>
+            <option value="Kuduz Aşısı"></option>
+            <option value="Lösemi (FeLV)"></option>
+            <option value="Bronşin"></option>
+            <option value="Corona"></option>
+            <option value="Lyme"></option>
+            <option value="İç Parazit"></option>
+            <option value="Dış Parazit"></option>
+        </datalist>
+        <span asp-validation-for="VaccineName" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="DateGiven" class="form-label"></label>
+        <input asp-for="DateGiven" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="DateGiven" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="NextDueDate" class="form-label"></label>
+        <input asp-for="NextDueDate" class="form-control" />
+        <span asp-validation-for="NextDueDate" class="text-danger"></span>
+    </div>
+</div>
