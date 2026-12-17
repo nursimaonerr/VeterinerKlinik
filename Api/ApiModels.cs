@@ -31,6 +31,18 @@ public record VaccinationDto(int Id, string VaccineName, DateTime DateGiven, Dat
 {
     public static VaccinationDto From(Vaccination v, ISet<int> latestDoseIds) =>
         new(v.Id, v.VaccineName, v.DateGiven, v.NextDueDate, VaccineSchedule.StateOf(v, latestDoseIds));
+
+    // Aşı karnesi: yeniden eskiye sıralı; her aşının yalnızca son dozu "güncel/gecikti" durumu taşır,
+    // eski dozlar "Renewed" olur. REST API ve MCP aracı aynı metodu kullanır.
+    public static List<VaccinationDto> Card(IEnumerable<Vaccination> vaccinations)
+    {
+        var all = vaccinations.ToList();
+        var latestIds = VaccineSchedule.LatestDoses(all).Select(v => v.Id).ToHashSet();
+        return all
+            .OrderByDescending(v => v.DateGiven).ThenByDescending(v => v.Id)
+            .Select(v => From(v, latestIds))
+            .ToList();
+    }
 }
 
 public record PetDto(int Id, string Name, string Species, string? Breed, DateTime BirthDate, string Age,

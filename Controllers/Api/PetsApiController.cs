@@ -55,10 +55,6 @@ public class PetsApiController : ControllerBase
         var pet = await VisiblePets().Include(p => p.Vaccinations).AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
         if (pet == null) return NotFound();
 
-        var latestIds = VaccineSchedule.LatestDoses(pet.Vaccinations).Select(v => v.Id).ToHashSet();
-        return pet.Vaccinations
-            .OrderByDescending(v => v.DateGiven).ThenByDescending(v => v.Id)
-            .Select(v => VaccinationDto.From(v, latestIds))
-            .ToList();
+        return VaccinationDto.Card(pet.Vaccinations);
     }
 }

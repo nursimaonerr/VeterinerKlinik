@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Booking;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Mcp;
 using VeterinerKlinik.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,6 +53,16 @@ builder.Services.ConfigureApplicationCookie(o =>
 // Randevu kuralları (boş saat, kayıt, iptal): web sayfaları ve REST API aynı servisi kullanır
 builder.Services.AddScoped<BookingService>();
 
+// MCP sunucusu (yapay zekâ asistanları için araçlar): /mcp ucunda, e-posta + parola (Basic) ile korunur.
+// Araçlar kullanıcıyı HttpContext üzerinden bilir. Standart (oturumlu) kip kullanılır: MCP Inspector gibi
+// istemciler el sıkışmadan sonra oturum numarasıyla devam eder. Her istek yine kimliğini kendisi taşır.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(BasicAuthenticationHandler.SchemeName, null);
+builder.Services.AddMcpServer()
+    .WithHttpTransport(o => o.Stateless = false)
+    .WithTools<VeterinerTools>();
+
 builder.Services.AddControllersWithViews()
     // API yanıtlarında durumlar sayı yerine okunur metin olur: "Onaylandi", "Monday"
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -89,6 +101,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Giriş yapmamış istek 401 alır; çerez değil yalnızca Basic başlığı kabul edilir
+app.MapMcp("/mcp").RequireAuthorization(p => p
+    .AddAuthenticationSchemes(BasicAuthenticationHandler.SchemeName)
+    .RequireAuthenticatedUser());
 
 app.MapControllerRoute(
     name: "default",

@@ -59,25 +59,8 @@ public class VeterinariansApiController : ControllerBase
 
         if (petId.HasValue && !await OwnsPetAsync(petId.Value)) return NotFound();
 
-        // Önce veritabanında daralt: aynı klinik, hizmeti veren, o haftanın gününde çalışma aralığı olan hekimler
-        var dayOfWeek = day.DayOfWeek;
-        var candidates = await _db.Veterinarians.AsNoTracking()
-            .Include(v => v.Availabilities)
-            .Where(v => v.ClinicId == service.ClinicId
-                        && v.VeterinarianServices.Any(vs => vs.ServiceId == serviceId)
-                        && v.Availabilities.Any(a => a.DayOfWeek == dayOfWeek))
-            .OrderBy(v => v.FullName)
-            .ToListAsync();
-
-        // Sonra her adayın o günkü boş saatlerini hesapla; hiç boş saati kalmayan hekim listeye girmez
-        var result = new List<AvailableVeterinarianDto>();
-        foreach (var vet in candidates)
-        {
-            var slots = await _booking.GetFreeSlotsAsync(vet, service, petId, day);
-            if (slots.Count > 0)
-                result.Add(new AvailableVeterinarianDto(vet.Id, vet.FullName, vet.Specialties, slots.Count, slots[0], slots));
-        }
-        return result;
+        // Hesap BookingService'te: MCP araçları da aynı kodu kullanır
+        return await _booking.GetAvailableVeterinariansAsync(service, day, petId);
     }
 
     [HttpGet("{id:int}/slots")]
@@ -110,12 +93,9 @@ public class VeterinariansApiController : ControllerBase
         if (date is not { } day)
             return ValidationProblem(Error("date", "Tarih zorunludur (ör. 2026-12-21)."));
 
-        var min = DateTime.Today;
-        var max = DateTime.Today.AddDays(AvailabilityCalculator.MaxDaysAhead);
-        if (day.Date < min || day.Date > max)
-            return ValidationProblem(Error("date", $"Tarih {min:yyyy-MM-dd} ile {max:yyyy-MM-dd} arasında olmalıdır."));
-
-        return null;
+        return BookingService.DateRangeError(day) is { } message
+            ? ValidationProblem(Error("date", message))
+            : null;
     }
 
     // Başkasının hayvanının randevu bilgisini sezdirmemek için petId yalnızca sahibi tarafından kullanılabilir

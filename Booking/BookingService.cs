@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VeterinerKlinik.Api;
 using VeterinerKlinik.Data;
 using VeterinerKlinik.Helpers;
 using VeterinerKlinik.Models.Entities;
@@ -42,6 +43,42 @@ public class BookingService
         return AvailabilityCalculator.FreeSlots(
             dayStart, vet.Availabilities, busy.Select(b => (b.StartTime, b.EndTime)),
             service.DurationMinutes, DateTime.Now);
+    }
+
+    // Randevu aranabilecek tarih aralığı: bugünden itibaren en fazla MaxDaysAhead gün. Uygunsa null döner.
+    // REST API ve MCP aynı kuralı ve aynı mesajı kullanır.
+    public static string? DateRangeError(DateTime day)
+    {
+        var min = DateTime.Today;
+        var max = DateTime.Today.AddDays(AvailabilityCalculator.MaxDaysAhead);
+        return day.Date < min || day.Date > max
+            ? $"Tarih {min:yyyy-MM-dd} ile {max:yyyy-MM-dd} arasında olmalıdır."
+            : null;
+    }
+
+    // Belirli bir günde, bir hizmet için uygun hekimler: hizmeti veren, o gün çalışan VE o gün en az
+    // bir boş saati kalan hekimler; her biriyle birlikte boş saatleri.
+    public async Task<List<AvailableVeterinarianDto>> GetAvailableVeterinariansAsync(Service service, DateTime day, int? petId)
+    {
+        // Önce veritabanında daralt: aynı klinik, hizmeti veren, o haftanın gününde çalışma aralığı olan hekimler
+        var dayOfWeek = day.DayOfWeek;
+        var candidates = await _db.Veterinarians.AsNoTracking()
+            .Include(v => v.Availabilities)
+            .Where(v => v.ClinicId == service.ClinicId
+                        && v.VeterinarianServices.Any(vs => vs.ServiceId == service.Id)
+                        && v.Availabilities.Any(a => a.DayOfWeek == dayOfWeek))
+            .OrderBy(v => v.FullName)
+            .ToListAsync();
+
+        // Sonra her adayın o günkü boş saatlerini hesapla; hiç boş saati kalmayan hekim listeye girmez
+        var result = new List<AvailableVeterinarianDto>();
+        foreach (var vet in candidates)
+        {
+            var slots = await GetFreeSlotsAsync(vet, service, petId, day.Date);
+            if (slots.Count > 0)
+                result.Add(new AvailableVeterinarianDto(vet.Id, vet.FullName, vet.Specialties, slots.Count, slots[0], slots));
+        }
+        return result;
     }
 
     public async Task<BookingResult> BookAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateTime start)
