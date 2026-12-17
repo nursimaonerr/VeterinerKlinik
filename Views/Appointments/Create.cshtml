@@ -78,6 +78,37 @@
     }
 }
 
+@* Tarihe göre arama: hizmet ve hayvan seçildiyse tarih seçip o gün müsait hekimleri REST API'den getirir *@
+@if (Model.SelectedService != null && q.PetId != null)
+{
+    <div class="card shadow-sm mb-4" id="available-vets"
+         data-api-url="@Url.Content("~/api/veterinarians/available")"
+         data-service-id="@q.ServiceId" data-pet-id="@q.PetId">
+        <div class="card-body">
+            <h2 class="h6">Ya da tarihe göre arayın: o gün müsait hekimler</h2>
+            <p class="text-muted small">
+                Bir tarih seçin; bu hizmeti veren ve o gün boş saati olan hekimler listelenir.
+                Bir saate tıklayınca randevu talebiniz oluşturulur.
+            </p>
+            <div class="row g-2 mb-3">
+                <div class="col-md-4">
+                    <input type="date" id="available-date" class="form-control" aria-label="Tarih"
+                           min="@Model.MinDate.ToString("yyyy-MM-dd")" max="@Model.MaxDate.ToString("yyyy-MM-dd")" />
+                </div>
+            </div>
+            <div id="available-results" aria-live="polite"></div>
+
+            @* Betik bir saate tıklandığında bu formu doldurup gönderir (güvenlik belirteci formla birlikte gelir) *@
+            <form id="quick-book" asp-action="Create" method="post">
+                <input type="hidden" name="PetId" value="@q.PetId" />
+                <input type="hidden" name="ServiceId" value="@q.ServiceId" />
+                <input type="hidden" name="VeterinarianId" value="" />
+                <input type="hidden" name="Start" value="" />
+            </form>
+        </div>
+    </div>
+}
+
 @if (Model.Message != null)
 {
     <div class="alert alert-info">@Model.Message</div>
@@ -105,3 +136,7 @@
 <div class="mt-4">
     <a asp-action="Index" class="btn btn-outline-secondary">Randevularım</a>
 </div>
+
+@section Scripts {
+    <script src="~/js/available-vets.js" asp-append-version="true"></script>
+}
