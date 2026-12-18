@@ -1,0 +1,60 @@
+@model VeterinerKlinik.Models.ViewModels.AppointmentEditViewModel
+@{
+    ViewData["Title"] = "Randevu Saatini Değiştir";
+    var a = Model.Appointment;
+}
+
+<h1 class="h3 mb-3">Randevu Saatini Değiştir</h1>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Hayvan</dt>
+            <dd class="col-sm-9">@a.Pet?.Name</dd>
+            <dt class="col-sm-3">Hizmet</dt>
+            <dd class="col-sm-9">@a.Service?.Name · @a.DurationMinutes dk · @a.Price.ToString("N2") TL</dd>
+            <dt class="col-sm-3">Hekim</dt>
+            <dd class="col-sm-9">@a.Veterinarian?.FullName</dd>
+            <dt class="col-sm-3">Şu anki saat</dt>
+            <dd class="col-sm-9 mb-0">@a.StartTime.ToString("dd.MM.yyyy HH:mm")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="alert alert-light border">
+    Hizmet ve hekim aynı kalır, yalnızca saat değişir. Saat değişince talep hekimin onayına yeniden gönderilir.
+</div>
+
+@* Gün seçimi GET ile çalışır: seçilince sayfa yenilenir ve o günün boş saatleri listelenir *@
+<form method="get" asp-action="Edit" asp-route-id="@a.Id" class="row g-2 mb-4">
+    <div class="col-md-4">
+        <label class="form-label" for="date">Yeni tarih</label>
+        <input type="date" id="date" name="date" class="form-control" onchange="this.form.submit()"
+               value="@Model.Date?.ToString("yyyy-MM-dd")"
+               min="@Model.MinDate.ToString("yyyy-MM-dd")" max="@Model.MaxDate.ToString("yyyy-MM-dd")" />
+    </div>
+</form>
+
+@if (Model.Message != null)
+{
+    <div class="alert alert-info">@Model.Message</div>
+}
+
+@if (Model.Slots.Any())
+{
+    <h2 class="h5">Uygun Saatler · @Model.Date!.Value.ToString("dd.MM.yyyy dddd")</h2>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var slot in Model.Slots)
+        {
+            <form asp-action="Edit" asp-route-id="@a.Id" method="post" class="d-inline"
+                  onsubmit="return confirm('@slot.ToString("dd.MM.yyyy HH:mm") olarak değiştirilsin mi?');">
+                <input type="hidden" name="start" value="@slot.ToString("yyyy-MM-ddTHH:mm")" />
+                <button type="submit" class="btn btn-outline-success @(slot == a.StartTime ? "active" : "")">@slot.ToString("HH:mm")</button>
+            </form>
+        }
+    </div>
+}
+
+<div class="mt-4">
+    <a asp-action="Index" class="btn btn-outline-secondary">Randevularım</a>
+</div>

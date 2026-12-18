@@ -13,7 +13,9 @@ namespace VeterinerKlinik.Controllers.Api;
 //   GET  /api/appointments[?status=Bekliyor&from=2026-12-01&to=2026-12-31]
 //   GET  /api/appointments/{id}
 //   POST /api/appointments              randevu al (yalnızca Üye)
+//   PUT  /api/appointments/{id}         saat değiştir (yalnızca Üye)
 //   POST /api/appointments/{id}/cancel  iptal et   (yalnızca Üye)
+//   DELETE /api/appointments/{id}       sil        (Admin: hepsini, Üye: kendi iptal/red edilmişlerini)
 [ApiController]
 [Authorize]
 [Route("api/appointments")]
@@ -73,6 +75,45 @@ public class AppointmentsApiController : ControllerBase
             default:
                 return CreatedAtAction(nameof(GetById), new { id = result.Appointment!.Id },
                     await FindDtoAsync(result.Appointment.Id));
+        }
+    }
+
+    // GÜNCELLEME: üye kendi aktif randevusunun saatini değiştirir; hekim onayı yeniden gerekir (durum Bekliyor olur)
+    [HttpPut("{id:int}"), Authorize(Roles = Roles.Uye), Consumes("application/json")]
+    public async Task<ActionResult<AppointmentDto>> Reschedule(int id, RescheduleRequest request)
+    {
+        switch (await _booking.RescheduleAsync(CurrentUserId, id, request.Start!.Value))
+        {
+            case RescheduleStatus.NotFound:
+                return NotFound();
+            case RescheduleStatus.NotActive:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "Değiştirilemez",
+                    detail: "Bu randevu zaten sonuçlanmış (iptal, red ya da tamamlanmış).");
+            case RescheduleStatus.InPast:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "Değiştirilemez",
+                    detail: "Geçmiş bir randevunun saati değiştirilemez.");
+            case RescheduleStatus.SlotUnavailable:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "Saat uygun değil",
+                    detail: "Seçilen saat dolu, geçmişte, çalışma saati dışında ya da 30 günden uzakta.");
+            default:
+                var dto = await FindDtoAsync(id);
+                return dto == null ? NotFound() : dto;
+        }
+    }
+
+    // SİLME: Admin her randevuyu, üye yalnızca kendi iptal/red edilmiş randevusunu siler
+    [HttpDelete("{id:int}"), Authorize(Roles = Roles.Admin + "," + Roles.Uye)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        switch (await _booking.DeleteAsync(CurrentUserId, User.IsInRole(Roles.Admin), id))
+        {
+            case DeleteStatus.NotFound:
+                return NotFound();
+            case DeleteStatus.NotDeletable:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "Silinemez",
+                    detail: "Yalnızca iptal edilmiş ya da reddedilmiş randevu silinebilir. Aktif randevuyu önce iptal edin.");
+            default:
+                return NoContent();
         }
     }
 

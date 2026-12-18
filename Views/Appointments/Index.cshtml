@@ -9,8 +9,8 @@
                         .OrderBy(a => a.StartTime).ToList();
     var history = Model.Except(upcoming).OrderByDescending(a => a.StartTime).ToList();
 
-    var cancelOn = new ViewDataDictionary(ViewData) { ["Cancelable"] = !isAdmin };
-    var cancelOff = new ViewDataDictionary(ViewData) { ["Cancelable"] = false };
+    var cancelOn = new ViewDataDictionary(ViewData) { ["Cancelable"] = !isAdmin, ["Deletable"] = true };
+    var cancelOff = new ViewDataDictionary(ViewData) { ["Cancelable"] = false, ["Deletable"] = true };
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">

@@ -8,6 +8,8 @@ namespace VeterinerKlinik.Booking;
 
 public enum BookingStatus { Booked, NotFound, SlotUnavailable }
 public enum CancelStatus { Cancelled, NotFound, NotActive, InPast }
+public enum RescheduleStatus { Rescheduled, NotFound, NotActive, InPast, SlotUnavailable }
+public enum DeleteStatus { Deleted, NotFound, NotDeletable }
 
 // ClinicId: "saat dolu" durumunda MVC sayfasının kullanıcıyı aynı seçimlere geri götürebilmesi için
 public record BookingResult(BookingStatus Status, Appointment? Appointment = null, int? ClinicId = null);
@@ -28,7 +30,12 @@ public class BookingService
     // (aynı hayvan aynı anda iki hekimde olamaz). Yalnızca iptal/red edilenler saati serbest bırakır;
     // saatinden önce "Tamamlandı" yapılan bir randevu da o saati dolu tutmaya devam eder.
     // vet.Availabilities yüklenmiş olmalıdır.
-    public async Task<List<DateTime>> GetFreeSlotsAsync(Veterinarian vet, Service service, int? petId, DateTime date)
+    public Task<List<DateTime>> GetFreeSlotsAsync(Veterinarian vet, Service service, int? petId, DateTime date) =>
+        GetFreeSlotsAsync(vet, service.DurationMinutes, petId, date, ignoreAppointmentId: null);
+
+    // ignoreAppointmentId: saati değiştirilen randevu kendi saatini "dolu" göstermesin diye hesaba katılmaz.
+    public async Task<List<DateTime>> GetFreeSlotsAsync(
+        Veterinarian vet, int durationMinutes, int? petId, DateTime date, int? ignoreAppointmentId)
     {
         var dayStart = date.Date;
         var dayEnd = dayStart.AddDays(1);
@@ -36,13 +43,14 @@ public class BookingService
         var busy = await _db.Appointments.AsNoTracking()
             .Where(a => (a.VeterinarianId == vet.Id || a.PetId == petId)
                         && a.Status != AppointmentStatus.Iptal && a.Status != AppointmentStatus.Reddedildi
+                        && (ignoreAppointmentId == null || a.Id != ignoreAppointmentId)
                         && a.StartTime < dayEnd && a.EndTime > dayStart)
             .Select(a => new { a.StartTime, a.EndTime })
             .ToListAsync();
 
         return AvailabilityCalculator.FreeSlots(
             dayStart, vet.Availabilities, busy.Select(b => (b.StartTime, b.EndTime)),
-            service.DurationMinutes, DateTime.Now);
+            durationMinutes, DateTime.Now);
     }
 
     // Randevu aranabilecek tarih aralığı: bugünden itibaren en fazla MaxDaysAhead gün. Uygunsa null döner.
@@ -144,5 +152,63 @@ public class BookingService
         appointment.StatusReason = "Üye tarafından iptal edildi.";
         await _db.SaveChangesAsync();
         return CancelStatus.Cancelled;
+    }
+
+    // GÜNCELLEME: üye kendi, henüz yapılmamış randevusunun saatini değiştirir (hizmet, hekim ve hayvan aynı kalır).
+    // Yeni saat de yeni randevu gibi denetlenir (çalışma saati, hekim/hayvan doluluğu, 30 gün sınırı).
+    // Saat değiştiği için hekimin onayı yeniden gerekir: durum "Bekliyor"a döner.
+    public async Task<RescheduleStatus> RescheduleAsync(string ownerId, int appointmentId, DateTime newStart)
+    {
+        await BookingLock.WaitAsync();
+        try
+        {
+            var appointment = await _db.Appointments.Include(a => a.Pet)
+                .FirstOrDefaultAsync(a => a.Id == appointmentId && a.Pet!.OwnerId == ownerId);
+            if (appointment == null) return RescheduleStatus.NotFound;
+
+            if (!AppointmentDisplay.IsActive(appointment.Status)) return RescheduleStatus.NotActive;
+            if (appointment.StartTime <= DateTime.Now) return RescheduleStatus.InPast;
+
+            var vet = await _db.Veterinarians.Include(v => v.Availabilities)
+                .FirstOrDefaultAsync(v => v.Id == appointment.VeterinarianId);
+            if (vet == null) return RescheduleStatus.NotFound;
+
+            var date = newStart.Date;
+            var inWindow = date >= DateTime.Today && date <= DateTime.Today.AddDays(AvailabilityCalculator.MaxDaysAhead);
+            var free = inWindow
+                ? await GetFreeSlotsAsync(vet, appointment.DurationMinutes, appointment.PetId, date, appointment.Id)
+                : new List<DateTime>();
+            if (!free.Contains(newStart)) return RescheduleStatus.SlotUnavailable;
+
+            if (newStart != appointment.StartTime)
+            {
+                appointment.StatusReason = $"Üye saati değiştirdi (önceki: {appointment.StartTime:dd.MM.yyyy HH:mm}).";
+                appointment.StartTime = newStart;
+                appointment.EndTime = newStart.AddMinutes(appointment.DurationMinutes);
+                appointment.Status = AppointmentStatus.Bekliyor;
+                await _db.SaveChangesAsync();
+            }
+            return RescheduleStatus.Rescheduled;
+        }
+        finally
+        {
+            BookingLock.Release();
+        }
+    }
+
+    // SİLME: Admin her randevuyu silebilir. Üye yalnızca kendi iptal/red edilmiş randevularını siler
+    // (aktif randevu önce iptal edilir; tamamlanmış randevu muayene geçmişi olduğu için üye tarafından silinemez).
+    public async Task<DeleteStatus> DeleteAsync(string userId, bool isAdmin, int appointmentId)
+    {
+        var appointment = await _db.Appointments.Include(a => a.Pet)
+            .FirstOrDefaultAsync(a => a.Id == appointmentId && (isAdmin || a.Pet!.OwnerId == userId));
+        if (appointment == null) return DeleteStatus.NotFound;
+
+        var removable = appointment.Status is AppointmentStatus.Iptal or AppointmentStatus.Reddedildi;
+        if (!isAdmin && !removable) return DeleteStatus.NotDeletable;
+
+        _db.Appointments.Remove(appointment);
+        await _db.SaveChangesAsync();
+        return DeleteStatus.Deleted;
     }
 }

@@ -28,6 +28,17 @@ public class BookingViewModel
     public DateTime MaxDate { get; set; }
 }
 
+// Randevu saatini değiştirme sayfası: mevcut randevu + seçilen günün boş saatleri
+public class AppointmentEditViewModel
+{
+    public Appointment Appointment { get; set; } = null!;
+    public DateTime? Date { get; set; }
+    public List<DateTime> Slots { get; set; } = new();
+    public string? Message { get; set; }
+    public DateTime MinDate { get; set; }
+    public DateTime MaxDate { get; set; }
+}
+
 // Bir saate tıklanınca gönderilen bilgiler. Süre ve ücret formdan ALINMAZ:
 // sunucu hizmetten kendisi okur, aksi halde kullanıcı fiyatı değiştirebilirdi.
 public class BookingConfirmInput

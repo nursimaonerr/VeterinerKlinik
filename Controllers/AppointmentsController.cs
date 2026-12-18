@@ -10,7 +10,7 @@ using VeterinerKlinik.Models.ViewModels;
 
 namespace VeterinerKlinik.Controllers;
 
-// Randevu alma, listeleme ve iptal.
+// Randevu alma, listeleme, saat değiştirme, iptal ve silme.
 // Üye yalnızca kendi hayvanlarının randevularını görür; Admin tüm randevuları okuyabilir.
 [Authorize(Roles = Roles.Admin + "," + Roles.Uye)]
 public class AppointmentsController : Controller
@@ -137,6 +137,88 @@ public class AppointmentsController : Controller
         }
 
         TempData["Success"] = "Randevu talebiniz alındı. Hekim onayladığında durumu 'Onaylandı' olacaktır.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // GÜNCELLEME (1/2): saat değiştirme sayfası. Gün seçilince o günün boş saatleri listelenir.
+    [Authorize(Roles = Roles.Uye)]
+    public async Task<IActionResult> Edit(int id, DateTime? date)
+    {
+        var appointment = await VisibleAppointments()
+            .Include(a => a.Pet).Include(a => a.Service)
+            .Include(a => a.Veterinarian).ThenInclude(v => v!.Availabilities)
+            .AsNoTracking().AsSplitQuery()
+            .FirstOrDefaultAsync(a => a.Id == id);
+        if (appointment == null) return NotFound();
+
+        if (!AppointmentDisplay.IsActive(appointment.Status) || appointment.StartTime <= DateTime.Now)
+        {
+            TempData["Error"] = "Yalnızca henüz yapılmamış, iptal/red edilmemiş randevunun saati değiştirilebilir.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var vm = new AppointmentEditViewModel
+        {
+            Appointment = appointment,
+            Date = date,
+            MinDate = DateTime.Today,
+            MaxDate = DateTime.Today.AddDays(AvailabilityCalculator.MaxDaysAhead)
+        };
+
+        if (date is { } day)
+        {
+            if (day.Date < vm.MinDate || day.Date > vm.MaxDate)
+            {
+                vm.Message = $"Randevu için {vm.MinDate:dd.MM.yyyy} - {vm.MaxDate:dd.MM.yyyy} arasında bir tarih seçiniz.";
+            }
+            else
+            {
+                vm.Slots = await _booking.GetFreeSlotsAsync(
+                    appointment.Veterinarian!, appointment.DurationMinutes, appointment.PetId, day.Date, appointment.Id);
+                if (vm.Slots.Count == 0)
+                    vm.Message = "Bu hekimin seçilen günde uygun saati yok. Başka bir gün deneyin.";
+            }
+        }
+        return View(vm);
+    }
+
+    // GÜNCELLEME (2/2): seçilen yeni saati kaydeder. Tüm doğrulama BookingService'te yapılır.
+    [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.Uye)]
+    public async Task<IActionResult> Edit(int id, DateTime start)
+    {
+        switch (await _booking.RescheduleAsync(CurrentUserId, id, start))
+        {
+            case RescheduleStatus.NotFound:
+                return NotFound();
+            case RescheduleStatus.NotActive:
+            case RescheduleStatus.InPast:
+                TempData["Error"] = "Yalnızca henüz yapılmamış, iptal/red edilmemiş randevunun saati değiştirilebilir.";
+                return RedirectToAction(nameof(Index));
+            case RescheduleStatus.SlotUnavailable:
+                TempData["Error"] = "Seçtiğiniz saat artık uygun değil. Lütfen başka bir saat seçin.";
+                return RedirectToAction(nameof(Edit), new { id, date = start.Date.ToString("yyyy-MM-dd") });
+            default:
+                TempData["Success"] = "Randevu saati değiştirildi. Hekimin yeniden onaylaması gerekir.";
+                return RedirectToAction(nameof(Index));
+        }
+    }
+
+    // SİLME: Admin her randevuyu; üye yalnızca kendi iptal/red edilmiş randevusunu siler
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        switch (await _booking.DeleteAsync(CurrentUserId, IsAdmin, id))
+        {
+            case DeleteStatus.NotFound:
+                return NotFound();
+            case DeleteStatus.NotDeletable:
+                TempData["Error"] = "Yalnızca iptal edilmiş ya da reddedilmiş randevu silinebilir. Aktif randevuyu önce iptal edin.";
+                break;
+            default:
+                TempData["Success"] = "Randevu silindi.";
+                break;
+        }
         return RedirectToAction(nameof(Index));
     }
 

@@ -135,6 +135,13 @@ public class ServiceRequest
     public decimal Price { get; set; }
 }
 
+// PUT /api/appointments/{id}: yalnızca saat değişir (hizmet, hekim ve hayvan aynı kalır)
+public class RescheduleRequest
+{
+    [Required(ErrorMessage = "Yeni başlangıç saati zorunludur (ör. 2026-12-28T10:00:00).")]
+    public DateTime? Start { get; set; }
+}
+
 public class BookingRequest
 {
     [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir hayvan numarası giriniz.")]

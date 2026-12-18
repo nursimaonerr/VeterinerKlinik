@@ -1,7 +1,9 @@
+@using VeterinerKlinik.Models.Entities
 @model List<VeterinerKlinik.Models.Entities.Appointment>
 @{
     bool isAdmin = User.IsInRole("Admin");
     bool cancelable = ViewData["Cancelable"] as bool? ?? false;
+    bool deletable = ViewData["Deletable"] as bool? ?? false;
 }
 
 <div class="table-responsive">
@@ -41,9 +43,18 @@
                     <td class="text-end">
                         @if (cancelable && AppointmentDisplay.IsActive(a.Status) && a.StartTime > DateTime.Now)
                         {
+                            <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Saati Değiştir</a>
                             <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline"
                                   onsubmit="return confirm('Randevu iptal edilsin mi?');">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                            </form>
+                        }
+                        @* Silme: Admin her randevuyu, üye yalnızca iptal/red edilmiş kendi randevusunu silebilir *@
+                        @if (deletable && (isAdmin || a.Status is AppointmentStatus.Iptal or AppointmentStatus.Reddedildi))
+                        {
+                            <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Randevu kaydı kalıcı olarak silinsin mi?');">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Sil</button>
                             </form>
                         }
                     </td>

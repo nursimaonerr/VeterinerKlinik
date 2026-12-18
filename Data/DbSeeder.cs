@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Models.Entities;
@@ -42,8 +43,14 @@ public static class DbSeeder
         var tiras = new Service { Clinic = clinic, Name = "Tıraş ve Bakım", DurationMinutes = 60, Price = 800, Description = "Tüy bakımı ve tıraş" };
         db.Services.AddRange(muayene, asi, kisirlastirma, dis, tiras);
 
-        var vetUser1 = await EnsureUserAsync(userManager, "ayse.vet@klinik.com", "Dr. Ayşe Yılmaz", "Vet123", Roles.Veteriner);
-        var vetUser2 = await EnsureUserAsync(userManager, "mehmet.vet@klinik.com", "Dr. Mehmet Kaya", "Vet123", Roles.Veteriner);
+        // Demo hekim ve üye parolaları depoda tutulmaz: User Secrets / ortam değişkeninden okunur
+        // (Seed:VetPassword, Seed:MemberPassword). Tanımlı değilse rastgele üretilip konsola yazılır.
+        var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder");
+        var vetPassword = config["Seed:VetPassword"];
+        var memberPassword = config["Seed:MemberPassword"];
+
+        var vetUser1 = await EnsureUserAsync(userManager, "ayse.vet@klinik.com", "Dr. Ayşe Yılmaz", vetPassword, Roles.Veteriner, logger);
+        var vetUser2 = await EnsureUserAsync(userManager, "mehmet.vet@klinik.com", "Dr. Mehmet Kaya", vetPassword, Roles.Veteriner, logger);
 
         var vet1 = new Veterinarian
         {
@@ -67,7 +74,7 @@ public static class DbSeeder
             vet2.Availabilities.Add(new VetAvailability { DayOfWeek = d, StartTime = new TimeOnly(10, 0), EndTime = new TimeOnly(16, 0) });
 
         // Örnek üye + evcil hayvan + aşı kaydı
-        var owner = await EnsureUserAsync(userManager, "uye@ornek.com", "Ali Veli", "uye123", Roles.Uye);
+        var owner = await EnsureUserAsync(userManager, "uye@ornek.com", "Ali Veli", memberPassword, Roles.Uye, logger);
         var pamuk = new Pet
         {
             Owner = owner, Name = "Pamuk", Species = "Kedi", Breed = "Van Kedisi",
@@ -87,10 +94,19 @@ public static class DbSeeder
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(
-        UserManager<ApplicationUser> um, string email, string fullName, string password, string role)
+        UserManager<ApplicationUser> um, string email, string fullName, string? password, string role, ILogger? logger = null)
     {
         var user = await um.FindByEmailAsync(email);
         if (user != null) return user;
+
+        if (string.IsNullOrEmpty(password))
+        {
+            // Büyük harf + küçük harf + rakam içeren rastgele parola (kodda sabit parola yok)
+            password = Convert.ToHexString(RandomNumberGenerator.GetBytes(6)) + "a1";
+            logger?.LogWarning("{Email} için parola tanımlı değil, rastgele üretildi: {Password}  " +
+                               "(sabit bir parola için: dotnet user-secrets set \"Seed:VetPassword\" / \"Seed:MemberPassword\")",
+                email, password);
+        }
 
         user = new ApplicationUser { UserName = email, Email = email, FullName = fullName, EmailConfirmed = true };
         var result = await um.CreateAsync(user, password);

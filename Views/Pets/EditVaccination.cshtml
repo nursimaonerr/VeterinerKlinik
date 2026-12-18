@@ -1,0 +1,21 @@
+@model VeterinerKlinik.Models.ViewModels.VaccinationEditViewModel
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <h1 class="h3 mb-3">Aşı Kaydını Düzenle <small class="text-muted">· @Model.PetName</small></h1>
+        <form asp-action="EditVaccination" asp-route-vaccinationId="@Model.VaccinationId" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            @* Ortak alanlar: ekleme formuyla aynı (aşı adı, yapıldığı tarih, sonraki doz) *@
+            <partial name="_VaccinationFields" for="Input" />
+            <button type="submit" class="btn btn-success">Kaydet</button>
+            <a asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-outline-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

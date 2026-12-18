@@ -188,6 +188,54 @@ public class PetsController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    // AŞI DÜZENLE (1/2): mevcut kaydı forma doldurur. Hayvanı göremeyen kullanıcı kaydı da göremez (NotFound).
+    public async Task<IActionResult> EditVaccination(int vaccinationId)
+    {
+        var vaccination = await _db.Vaccinations.AsNoTracking()
+            .FirstOrDefaultAsync(v => v.Id == vaccinationId && VisiblePets().Any(p => p.Id == v.PetId));
+        if (vaccination == null) return NotFound();
+
+        var pet = await VisiblePets().AsNoTracking().FirstAsync(p => p.Id == vaccination.PetId);
+        return View(new VaccinationEditViewModel
+        {
+            VaccinationId = vaccination.Id,
+            PetId = pet.Id,
+            PetName = pet.Name,
+            Input = new VaccinationInput
+            {
+                VaccineName = vaccination.VaccineName,
+                DateGiven = vaccination.DateGiven,
+                NextDueDate = vaccination.NextDueDate
+            }
+        });
+    }
+
+    // AŞI DÜZENLE (2/2): doğrular ve kaydeder (kurallar ekleme ile aynıdır: VaccinationRules)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditVaccination(int vaccinationId, [Bind(Prefix = "Input")] VaccinationInput input)
+    {
+        var vaccination = await _db.Vaccinations
+            .FirstOrDefaultAsync(v => v.Id == vaccinationId && VisiblePets().Any(p => p.Id == v.PetId));
+        if (vaccination == null) return NotFound();
+
+        var pet = await VisiblePets().AsNoTracking().FirstAsync(p => p.Id == vaccination.PetId);
+
+        VaccinationRules.Validate(ModelState, input, pet, prefix: "Input");
+        if (!ModelState.IsValid)
+            return View(new VaccinationEditViewModel
+            {
+                VaccinationId = vaccination.Id, PetId = pet.Id, PetName = pet.Name, Input = input
+            });
+
+        vaccination.VaccineName = input.VaccineName.Trim();
+        vaccination.DateGiven = input.DateGiven.Date;
+        vaccination.NextDueDate = input.NextDueDate?.Date;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "Aşı kaydı güncellendi.";
+        return RedirectToAction(nameof(Details), new { id = pet.Id });
+    }
+
     // AŞI SİL
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteVaccination(int vaccinationId)

@@ -69,6 +69,15 @@ public class VaccinationInput
     public DateTime? NextDueDate { get; set; }
 }
 
+// Aşı kaydı düzenleme sayfası: hangi kayıt, hangi hayvan ve formdaki değerler
+public class VaccinationEditViewModel
+{
+    public int VaccinationId { get; set; }
+    public int PetId { get; set; }
+    public string PetName { get; set; } = string.Empty;
+    public VaccinationInput Input { get; set; } = new();
+}
+
 // Hayvan detay sayfası: hayvan bilgisi + aşı karnesi + yeni aşı formu
 public class PetDetailsViewModel
 {

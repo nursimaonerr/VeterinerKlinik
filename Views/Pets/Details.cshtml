@@ -79,7 +79,8 @@
                                 <td>@v.DateGiven.ToString("dd.MM.yyyy")</td>
                                 <td>@(v.NextDueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
                                 <td><span class="badge @css">@text</span></td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="EditVaccination" asp-route-vaccinationId="@v.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                                     <form asp-action="DeleteVaccination" asp-route-vaccinationId="@v.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('Bu aşı kaydı silinsin mi?');">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
