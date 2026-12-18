@@ -37,7 +37,8 @@
                 }
                 <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-primary">Düzenle</a>
                 <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline"
-                      onsubmit="return confirm('@pet.Name ve tüm aşı kayıtları silinsin mi?');">
+                      data-confirm="@pet.Name ve tüm aşı kayıtları silinsin mi?"
+                      onsubmit="return confirm(this.dataset.confirm);">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                 </form>
                 <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
